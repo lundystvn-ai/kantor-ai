@@ -147,6 +147,27 @@
   .sync.busy::before{background:var(--warn)} .sync.err::before{background:var(--bad)}
 
   @media (max-width:980px){.g4{grid-template-columns:repeat(2,1fr)}.g2,.kanban{grid-template-columns:1fr}}
+  /* AI */
+  .aibar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel-2);align-items:center}
+  .aibar select{width:auto;max-width:240px;padding:6px 8px}
+  .aibar .lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+  .msg pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;margin:8px 0;overflow:auto;max-height:420px;position:relative}
+  .msg pre code{display:block;padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.5;white-space:pre}
+  .msg code.i{font-family:"JetBrains Mono",monospace;font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px}
+  .codebar{display:flex;gap:6px;justify-content:space-between;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);font-size:11px;color:var(--dim);position:sticky;top:0;background:var(--bg)}
+  .codebar .acts{display:flex;gap:6px}
+  .meta{font-size:11px;color:var(--dim);margin-top:6px}
+  .msg.pending{color:var(--muted);font-style:italic}
+  .msg.err{border-color:var(--bad);color:var(--bad)}
+  .msg.ai.local{border-style:dashed}
+  .prov{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .pstat{font-size:12px;margin:2px 0 10px}
+  .pstat.on{color:var(--ok)} .pstat.off{color:var(--dim)}
+  .modal{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+  .modal[hidden]{display:none}
+  .modal .box{width:min(1100px,100%);height:min(780px,100%);background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+  .modal iframe{flex:1;border:0;background:#fff;width:100%}
+
   @media (max-width:720px){
     .app{grid-template-columns:1fr}
     .sidebar{position:fixed;top:44px;left:0;bottom:0;width:240px;z-index:20;transform:translateX(-100%);transition:.2s}
@@ -176,6 +197,8 @@
     <a class="nav" data-view="asisten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Asisten</a>
     <a class="nav" data-view="tugas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tugas<span class="badge" id="badgeTasks">0</span></a>
     <a class="nav" data-view="catatan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Catatan</a>
+    <div class="side-label">AI</div>
+    <a class="nav" data-view="pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M15 8l2 2"/></svg>Pengaturan AI<span class="badge" id="badgeKeys">0</span></a>
     <div class="side-label">Bisnis</div>
     <a class="nav" data-view="keuangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Keuangan</a>
     <a class="nav" data-view="konten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>Konten</a>
@@ -212,8 +235,23 @@
 
     <!-- ASISTEN -->
     <section class="view" id="v-asisten">
-      <div class="head"><div><h1>Asisten pribadi</h1><div class="sub">Ketik perintah sederhana. Koneksi AI penuh menyusul.</div></div><button class="btn sm" id="clearChat">Bersihkan</button></div>
+      <div class="head"><div><h1>Asisten pribadi</h1><div class="sub">Pilih AI dan mode, lalu ketik permintaan. Perintah cepat (tugas, catat, masuk, keluar, konten, ringkasan) tetap jalan tanpa AI.</div></div><button class="btn sm" id="clearChat">Percakapan baru</button></div>
       <div class="card chat">
+        <div class="aibar">
+          <span class="lbl">AI</span>
+          <select class="input" id="aiProvider"></select>
+          <select class="input" id="aiModel"><option value="">— pilih model —</option></select>
+          <button type="button" class="btn sm" id="aiRefresh" title="Muat ulang daftar model">↻</button>
+          <span class="lbl" style="margin-left:6px">Mode</span>
+          <select class="input" id="aiMode">
+            <option value="umum">Umum</option>
+            <option value="game">Game web HTML5</option>
+            <option value="roblox">Script Roblox (Luau)</option>
+            <option value="web">Website / alat bnwlab.com</option>
+          </select>
+          <span class="lbl" style="margin-left:6px">Maks. token</span>
+          <select class="input" id="aiMax"><option>4096</option><option selected>8192</option><option>16000</option><option>32000</option></select>
+        </div>
         <div class="msgs" id="chatMsgs"></div>
         <div class="chips">
           <button class="chip" data-cmd="ringkasan">ringkasan</button>
@@ -224,7 +262,17 @@
           <button class="chip" data-cmd="konten ">konten …</button>
           <button class="chip" data-cmd="bantuan">bantuan</button>
         </div>
-        <form class="composer" id="chatForm"><input class="input" id="chatInput" placeholder="Tulis perintah atau pertanyaan…" autocomplete="off"><button class="btn primary">Kirim</button></form>
+        <form class="composer" id="chatForm"><textarea class="input" id="chatInput" rows="2" placeholder="Tulis permintaan… (Enter kirim, Shift+Enter baris baru)" style="resize:vertical"></textarea><button class="btn primary" id="chatSend">Kirim</button></form>
+      </div>
+    </section>
+
+    <!-- PENGATURAN AI -->
+    <section class="view" id="v-pengaturan">
+      <div class="head"><div><h1>Pengaturan AI</h1><div class="sub">API key disimpan di server Supabase dan tidak pernah dikirim balik ke browser. Yang terlihat hanya 4 karakter terakhir.</div></div></div>
+      <div class="prov" id="provList"></div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><h3>Pemakaian terakhir</h3><button class="btn sm" id="usageRefresh">Muat ulang</button></div>
+        <div class="card-b" style="overflow:auto"><table><thead><tr><th>Waktu</th><th>AI</th><th>Model</th><th class="num">Token masuk</th><th class="num">Token keluar</th><th>Status</th></tr></thead><tbody id="usageTable"></tbody></table></div>
       </div>
     </section>
 
@@ -330,6 +378,12 @@
     <div class="msg-err" id="resetMsg"></div>
   </form>
 </div>
+<div class="modal" id="preview" hidden>
+  <div class="box">
+    <div class="card-h"><h3>Pratinjau</h3><div class="row"><button class="btn sm" id="pvReload">Muat ulang</button><button class="btn sm" id="pvClose">Tutup</button></div></div>
+    <iframe id="pvFrame" sandbox="allow-scripts allow-pointer-lock" title="Pratinjau"></iframe>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
@@ -430,14 +484,14 @@
 
   // Assistant (local command parser; AI backend later)
   const HELP=`Perintah yang saya pahami sekarang:
-• <b>tugas</b> beli film DTF → tambah tugas
+• <b>tugas:</b> beli film DTF → tambah tugas
 • <b>selesai</b> beli film → tandai tugas selesai
-• <b>catat</b> ide promo akhir tahun → simpan catatan
+• <b>catat:</b> ide promo akhir tahun → simpan catatan
 • <b>masuk</b> 50000 top-up kredit → catat pemasukan
 • <b>keluar</b> 22000 BigJPG → catat pengeluaran
-• <b>konten</b> tutorial halftone → ide konten Instagram
+• <b>konten:</b> tutorial halftone → ide konten Instagram
 • <b>ringkasan</b> → rangkuman hari ini
-Jawaban AI bebas (seperti ChatGPT) akan aktif setelah asisten disambungkan ke server.`;
+Selain itu, pesan apa pun dikirim ke AI yang dipilih.`;
   function parseAmount(s){const m=s.replace(/\./g,'').match(/(\d+(?:,\d+)?)\s*(rb|ribu|k|jt|juta)?/i);if(!m)return null;let n=parseFloat(m[1].replace(',','.'));const u=(m[2]||'').toLowerCase();if(['rb','ribu','k'].includes(u))n*=1e3;if(['jt','juta'].includes(u))n*=1e6;return{n,rest:s.replace(m[0],'').trim()}}
   function summary(){
     const open=S.tasks.filter(t=>!t.done);const k=monthKey(todayISO());const m=monthTotals(k);
@@ -454,34 +508,183 @@ Konten belum terbit: ${ide}`;
     const s=q.trim(), l=s.toLowerCase();
     let m;
     if(/^(bantuan|help|\?)$/.test(l))return HELP;
-    if(/^(ringkasan|rangkum|summary|hari ini)/.test(l))return summary();
-    if(m=s.match(/^(tugas|todo|tambah tugas)\s*:?\s+(.+)/i)){addTask(m[2]);return `Tugas ditambahkan: <b>${esc(m[2])}</b>`}
-    if(m=s.match(/^(selesai|done)\s*:?\s+(.+)/i)){const t=S.tasks.find(x=>!x.done&&x.text.toLowerCase().includes(m[2].toLowerCase()));if(!t)return 'Tugas itu tidak ketemu.';t.done=true;save();render();return `Ditandai selesai: <b>${esc(t.text)}</b>`}
+    if(/^(ringkasan|rangkum|summary)$/.test(l))return summary();
+    if(m=s.match(/^(tugas|todo|tambah tugas)\s*:\s*(.+)/i)||s.match(/^(tugas|todo)\s+(.{1,140})$/i)){addTask(m[2]);return `Tugas ditambahkan: <b>${esc(m[2])}</b>`}
+    if(m=s.match(/^(selesai|done)\s*:?\s+(.{1,140})$/i)){const t=S.tasks.find(x=>!x.done&&x.text.toLowerCase().includes(m[2].toLowerCase()));if(!t)return 'Tugas itu tidak ketemu.';t.done=true;save();render();return `Ditandai selesai: <b>${esc(t.text)}</b>`}
     if(m=s.match(/^(catat|catatan|note)\s*:?\s+(.+)/is)){addNote(m[2]);return 'Catatan disimpan.'}
-    if(m=s.match(/^(masuk|pemasukan|keluar|pengeluaran|bayar)\s*:?\s+(.+)/i)){
+    if(m=s.match(/^(masuk|pemasukan|keluar|pengeluaran)\s*:?\s+(\d[\d.,]*\s*(?:rb|ribu|k|jt|juta)?\b.*)$/i)){
       const type=/^(masuk|pemasukan)/i.test(m[1])?'in':'out';const p=parseAmount(m[2]);
       if(!p||!p.n)return 'Jumlahnya belum ada. Contoh: masuk 50rb top-up kredit';
       addFin(type,p.n,p.rest);return `${type==='in'?'Pemasukan':'Pengeluaran'} ${rp(p.n)} dicatat${p.rest?' — '+esc(p.rest):''}.`}
-    if(m=s.match(/^(konten|ide konten)\s*:?\s+(.+)/i)){addContent(m[2]);return `Ide konten ditambahkan: <b>${esc(m[2])}</b>`}
-    if(/^(halo|hai|hi|pagi|siang|sore|malam)/.test(l))return 'Halo! Ketik <b>ringkasan</b> untuk melihat kondisi hari ini, atau <b>bantuan</b> untuk daftar perintah.';
-    return 'Saya belum tersambung ke AI, jadi baru paham perintah dasar. Ketik <b>bantuan</b> untuk daftarnya.';
+    if(m=s.match(/^(konten|ide konten)\s*:\s*(.+)/i)||s.match(/^(konten)\s+(.{1,140})$/i)){addContent(m[2]);return `Ide konten ditambahkan: <b>${esc(m[2])}</b>`}
+    return null;
   }
-  function bubble(role,html){return `<div class="msg ${role}">${html}</div>`}
+
+  // ---------- AI ----------
+  const PROVIDERS=[
+    {id:'anthropic',name:'Claude (Anthropic)',url:'https://console.anthropic.com/settings/keys',hint:'sk-ant-…'},
+    {id:'openai',name:'OpenAI (ChatGPT)',url:'https://platform.openai.com/api-keys',hint:'sk-…'},
+    {id:'gemini',name:'Gemini (Google)',url:'https://aistudio.google.com/apikey',hint:'AIza…'},
+    {id:'deepseek',name:'DeepSeek',url:'https://platform.deepseek.com/api_keys',hint:'sk-…'},
+    {id:'xai',name:'Grok (xAI)',url:'https://console.x.ai',hint:'xai-…'}
+  ];
+  const pName=id=>(PROVIDERS.find(p=>p.id===id)||{}).name||id;
+  const SYS_BASE='Kamu adalah asisten pribadi di "Kantor AI" milik pemilik BNW Lab (bnwlab.com, alat persiapan gambar DTF: Cek Gambar, Halftone, Upscale, Vektor, Gangsheet, Redraw AI). Jawab dalam Bahasa Indonesia yang santai dan jelas kecuali diminta lain. Saat menulis kode, selalu beri kode lengkap dalam satu blok ``` dengan nama bahasanya.';
+  const MODES={
+    umum:SYS_BASE,
+    game:SYS_BASE+'\n\nMode GAME WEB HTML5: Buat game sebagai SATU file HTML lengkap (HTML+CSS+JavaScript dalam satu blok ```html), tanpa file eksternal kecuali library dari cdnjs.cloudflare.com atau cdn.jsdelivr.net. Grafik digambar dengan canvas atau bentuk/emoji, tanpa gambar eksternal. Sertakan kontrol keyboard dan sentuh, skor, layar mulai dan game over. Game akan diuji di iframe sandbox: bungkus akses localStorage dengan try/catch dan jangan pakai alert/confirm/prompt. Saat diminta perubahan, kirim ulang file HTML lengkap yang sudah diperbarui, bukan potongan.',
+    roblox:SYS_BASE+'\n\nMode ROBLOX: Tulis script Luau untuk Roblox Studio. Untuk setiap script, sebutkan jenisnya (Script / LocalScript / ModuleScript) dan letaknya (mis. ServerScriptService, StarterPlayerScripts, ReplicatedStorage), lalu beri kode lengkap dalam blok ```lua. Ikuti praktik terbaik Roblox: RemoteEvent untuk komunikasi klien-server, validasi di server, hindari wait() lama (pakai task.wait).',
+    web:SYS_BASE+'\n\nMode WEBSITE: Bangun halaman atau alat web sebagai satu file HTML lengkap (blok ```html) yang bisa langsung dibuka, dengan gaya hitam-putih rapi seperti bnwlab.com (mode gelap, font Inter). Backend yang dipakai bnwlab.com adalah Supabase dan hosting GitHub Pages.'
+  };
+  let keyStatus={}, modelsCache={}, busy=false;
+
+  function aiErr(error,data){return (data&&data.error)||error?.message||'Gagal menghubungi server'}
+  async function callAI(body){
+    const {data,error}=await sb.functions.invoke('kantor-ai',{body});
+    if(error){let msg=error.message;try{const j=await error.context.json();msg=j.error||msg}catch(e){}throw new Error(msg)}
+    if(data&&data.error)throw new Error(data.error);
+    return data;
+  }
+
+  // Markdown-lite: escape everything, then code blocks / inline code / bold
+  const codeStore=[];
+  function md(text){
+    const parts=String(text).split(/```/);
+    return parts.map((p,i)=>{
+      if(i%2===1){
+        const nl=p.indexOf('\n');const lang=(nl>-1?p.slice(0,nl):'').trim().toLowerCase();const code=nl>-1?p.slice(nl+1):p;
+        const id=codeStore.push(code.replace(/\n$/,''))-1;
+        const isHtml=lang==='html'||/^\s*<!doctype html|^\s*<html/i.test(code);
+        return `<pre><div class="codebar"><span>${esc(lang||'kode')}</span><span class="acts">${isHtml?`<button class="btn sm" data-code="preview" data-i="${id}">▶ Pratinjau</button>`:''}<button class="btn sm" data-code="copy" data-i="${id}">Salin</button><button class="btn sm" data-code="dl" data-i="${id}" data-lang="${esc(lang)}">Unduh</button></span></div><code>${esc(code)}</code></pre>`;
+      }
+      return esc(p).replace(/`([^`\n]+)`/g,'<code class="i">$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+    }).join('');
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-code]');if(!b)return;
+    const code=codeStore[+b.dataset.i]||'';
+    if(b.dataset.code==='copy'){navigator.clipboard.writeText(code).then(()=>toast('Kode disalin')).catch(()=>toast('Gagal menyalin'))}
+    if(b.dataset.code==='preview'){openPreview(code)}
+    if(b.dataset.code==='dl'){
+      const ext={html:'html',lua:'lua',luau:'lua',javascript:'js',js:'js',css:'css',python:'py',json:'json',typescript:'ts',ts:'ts',sql:'sql',gdscript:'gd'}[b.dataset.lang]||'txt';
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='kantor-ai-'+todayISO()+'.'+ext;a.click();
+    }
+  });
+  let lastPreview='';
+  function openPreview(code){lastPreview=code;$('#pvFrame').srcdoc=code;$('#preview').hidden=false}
+  $('#pvClose').onclick=()=>{$('#preview').hidden=true;$('#pvFrame').srcdoc=''};
+  $('#pvReload').onclick=()=>{$('#pvFrame').srcdoc='';setTimeout(()=>$('#pvFrame').srcdoc=lastPreview,30)};
+
+  function bubble(c){
+    if(c.pending)return `<div class="msg ai pending" id="pendingMsg">${esc(c.t)}</div>`;
+    if(c.r==='me')return `<div class="msg me">${esc(c.t!=null?c.t:'').replace(/\n/g,'<br>')||c.h||''}</div>`;
+    if(c.err)return `<div class="msg ai err">${esc(c.t)}</div>`;
+    if(c.local||c.h!=null)return `<div class="msg ai local">${c.h}</div>`;
+    return `<div class="msg ai">${md(c.t)}${c.meta?`<div class="meta">${esc(c.meta)}</div>`:''}</div>`;
+  }
+  let pending=null;
   function renderChat(){
-    const hist=S.chat.length?S.chat:[{r:'ai',h:'Halo, saya asisten Kantor AI BNW Lab. Ketik <b>bantuan</b> untuk mulai.'}];
-    const html=hist.map(c=>bubble(c.r,c.h)).join('');
-    ['#chatMsgs','#miniMsgs'].forEach(sel=>{const el=$(sel);el.innerHTML=sel==='#miniMsgs'?hist.slice(-6).map(c=>bubble(c.r,c.h)).join(''):html;el.scrollTop=el.scrollHeight});
+    codeStore.length=0;
+    const hello={r:'ai',h:'Halo, saya asisten Kantor AI BNW Lab. Pilih AI dan model di atas, lalu tulis permintaan Anda. Ketik <b>bantuan</b> untuk perintah cepat.'};
+    const hist=(S.chat.length?S.chat:[hello]).concat(pending?[pending]:[]);
+    $('#chatMsgs').innerHTML=hist.map(bubble).join('');
+    $('#miniMsgs').innerHTML=hist.slice(-6).map(bubble).join('');
+    ['#chatMsgs','#miniMsgs'].forEach(s=>{const el=$(s);el.scrollTop=el.scrollHeight});
+  }
+
+  function aiSettings(){S.ai=S.ai||{provider:'',model:'',mode:'umum',max:8192};return S.ai}
+  function fillProviderSelect(){
+    const a=aiSettings();const sel=$('#aiProvider');
+    const avail=PROVIDERS.filter(p=>keyStatus[p.id]);
+    sel.innerHTML=avail.length?avail.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''):'<option value="">— belum ada API key —</option>';
+    if(avail.length){if(!keyStatus[a.provider])a.provider=avail[0].id;sel.value=a.provider}
+    $('#aiMode').value=a.mode||'umum';$('#aiMax').value=String(a.max||8192);
+    $('#badgeKeys').textContent=avail.length;
+    fillModels();
+  }
+  async function fillModels(force){
+    const a=aiSettings();const sel=$('#aiModel');
+    if(!a.provider){sel.innerHTML='<option value="">— pilih model —</option>';return}
+    if(force||!modelsCache[a.provider]){
+      sel.innerHTML='<option value="">Memuat model…</option>';
+      try{modelsCache[a.provider]=(await callAI({action:'models',provider:a.provider})).models||[]}
+      catch(e){sel.innerHTML='<option value="">Gagal memuat model</option>';toast(e.message);return}
+    }
+    const list=modelsCache[a.provider];
+    sel.innerHTML='<option value="">— pilih model —</option>'+list.map(m=>`<option>${esc(m)}</option>`).join('');
+    if(a.model&&list.includes(a.model))sel.value=a.model;else{a.model='';}
+  }
+  $('#aiProvider').onchange=e=>{const a=aiSettings();a.provider=e.target.value;a.model='';save();fillModels()};
+  $('#aiModel').onchange=e=>{aiSettings().model=e.target.value;save()};
+  $('#aiMode').onchange=e=>{aiSettings().mode=e.target.value;save()};
+  $('#aiMax').onchange=e=>{aiSettings().max=+e.target.value;save()};
+  $('#aiRefresh').onclick=()=>fillModels(true);
+
+  async function askAI(){
+    const a=aiSettings();
+    if(!a.provider){S.chat.push({r:'ai',local:true,h:'Belum ada API key. Buka menu <b>Pengaturan AI</b> untuk mengisinya.'});save();renderChat();return}
+    if(!a.model){S.chat.push({r:'ai',local:true,h:'Pilih model AI dulu di bagian atas.'});save();renderChat();return}
+    const history=S.chat.filter(c=>!c.local&&!c.err&&c.t).slice(-30).map(c=>({role:c.r==='me'?'user':'assistant',content:c.t}));
+    busy=true;$('#chatSend').disabled=true;
+    const t0=Date.now();pending={pending:true,t:`${pName(a.provider)} sedang menulis…`};renderChat();
+    const timer=setInterval(()=>{const el=document.getElementById('pendingMsg');if(el)el.textContent=`${pName(a.provider)} sedang menulis… ${Math.round((Date.now()-t0)/1000)} dtk`},1000);
+    try{
+      const out=await callAI({action:'chat',provider:a.provider,model:a.model,system:MODES[a.mode]||MODES.umum,messages:history,max_tokens:a.max||8192});
+      const secs=Math.round((Date.now()-t0)/1000);
+      let meta=`${a.model} · ${secs} dtk`;if(out.usage&&out.usage.output!=null)meta+=` · ${out.usage.input||0}→${out.usage.output} token`;
+      if(/max_tokens|length|MAX_TOKENS/i.test(out.stop||''))meta+=' · TERPOTONG: naikkan Maks. token lalu minta "lanjutkan"';
+      S.chat.push({r:'ai',t:out.text||'(jawaban kosong)',meta});
+    }catch(e){S.chat.push({r:'ai',err:true,t:'Gagal: '+e.message})}
+    finally{clearInterval(timer);pending=null;busy=false;$('#chatSend').disabled=false;S.chat=S.chat.slice(-60);save();renderChat()}
   }
   function send(text){
-    if(!text.trim())return;
-    S.chat.push({r:'me',h:esc(text)});
-    S.chat.push({r:'ai',h:reply(text)});
-    S.chat=S.chat.slice(-80);save();renderChat();
+    if(!text.trim()||busy)return;
+    S.chat.push({r:'me',t:text});
+    const local=reply(text);
+    if(local!==null){S.chat.push({r:'ai',local:true,h:local});S.chat=S.chat.slice(-60);save();renderChat();return}
+    renderChat();askAI();
   }
-  $('#chatForm').onsubmit=e=>{e.preventDefault();send($('#chatInput').value);$('#chatInput').value=''};
-  $('#miniForm').onsubmit=e=>{e.preventDefault();send($('#miniInput').value);$('#miniInput').value=''};
-  $$('.chip').forEach(c=>c.onclick=()=>{const v=c.dataset.cmd;if(v.endsWith(' ')){$('#chatInput').value=v;$('#chatInput').focus()}else send(v)});
-  $('#clearChat').onclick=()=>{S.chat=[];save();renderChat()};
+  $('#chatForm').onsubmit=e=>{e.preventDefault();const v=$('#chatInput').value;$('#chatInput').value='';send(v)};
+  $('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chatForm').requestSubmit()}});
+  $('#miniForm').onsubmit=e=>{e.preventDefault();const v=$('#miniInput').value;$('#miniInput').value='';send(v)};
+  $$('.chip').forEach(c=>c.onclick=()=>{const v=c.dataset.cmd;if(v.endsWith(' ')){$('#chatInput').value=v.trim()+': ';$('#chatInput').focus()}else send(v)});
+  $('#clearChat').onclick=()=>{if(busy)return;S.chat=[];save();renderChat()};
+
+  // Settings view
+  function renderProviders(){
+    $('#provList').innerHTML=PROVIDERS.map(p=>{
+      const st=keyStatus[p.id];
+      return `<div class="card" data-prov="${p.id}"><div class="card-h"><h3>${esc(p.name)}</h3>${st?`<button class="btn sm" data-pact="del">Hapus</button>`:''}</div><div class="card-b">
+        <div class="pstat ${st?'on':'off'}">${st?`● Tersimpan ••••${esc(st.last4)} · ${new Date(st.updated_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}`:'○ Belum diisi'}</div>
+        <form class="row" data-pform="${p.id}"><input class="input" type="password" autocomplete="off" placeholder="${st?'Ganti key: ':''}${esc(p.hint)}"><button class="btn primary">${st?'Ganti':'Simpan'}</button></form>
+        <div class="meta"><a href="${p.url}" target="_blank" rel="noopener" style="color:var(--muted)">Ambil API key ↗</a></div>
+      </div></div>`}).join('');
+  }
+  document.addEventListener('submit',async e=>{
+    const f=e.target.closest('[data-pform]');if(!f)return;e.preventDefault();
+    const provider=f.dataset.pform, inp=f.querySelector('input'), btn=f.querySelector('button');
+    const key=inp.value.trim();if(!key)return;
+    btn.disabled=true;btn.textContent='Memeriksa…';
+    try{const out=await callAI({action:'set_key',provider,key});inp.value='';modelsCache[provider]=out.models||[];toast(`Key ${pName(provider)} tersimpan · ${(out.models||[]).length} model`);await loadKeyStatus()}
+    catch(err){toast(err.message);btn.disabled=false;btn.textContent='Simpan'}
+  });
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-pact="del"]');if(!b)return;
+    const provider=b.closest('[data-prov]').dataset.prov;
+    if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Yakin hapus?';setTimeout(()=>{if(b.isConnected){b.dataset.confirm='';b.textContent='Hapus'}},4000);return}
+    try{await callAI({action:'delete_key',provider});delete modelsCache[provider];toast('Key dihapus');await loadKeyStatus()}catch(err){toast(err.message)}
+  });
+  async function loadKeyStatus(){
+    try{keyStatus=(await callAI({action:'status'})).status||{}}catch(e){toast('Gagal memuat status AI: '+e.message)}
+    renderProviders();fillProviderSelect();
+  }
+  async function loadUsage(){
+    const {data,error}=await sb.from('kantor_ai_usage').select('created_at,provider,model,input_tokens,output_tokens,ok,error').order('created_at',{ascending:false}).limit(25);
+    if(error){$('#usageTable').innerHTML=`<tr><td colspan="6" class="empty">${esc(error.message)}</td></tr>`;return}
+    $('#usageTable').innerHTML=data.length?data.map(u=>`<tr><td class="mono">${new Date(u.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(pName(u.provider))}</td><td class="mono">${esc(u.model)}</td><td class="num mono">${u.input_tokens??'-'}</td><td class="num mono">${u.output_tokens??'-'}</td><td title="${esc(u.error||'')}">${u.ok?'OK':'Gagal'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada pemakaian</td></tr>';
+  }
+  $('#usageRefresh').onclick=loadUsage;
+  $$('.nav[data-view="pengaturan"]').forEach(n=>n.addEventListener('click',loadUsage));
 
   // Backup
   $('#exportBtn').onclick=e=>{e.preventDefault();const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kantor-ai-cadangan-'+todayISO()+'.json';a.click()};
@@ -538,6 +741,7 @@ Konten belum terbit: ${ide}`;
     else S={...blank};
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
     setSync('','Tersimpan');render();renderChat();
+    loadKeyStatus();
   }
 
   async function enter(session){
