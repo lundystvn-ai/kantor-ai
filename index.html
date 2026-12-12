@@ -431,7 +431,7 @@
   <form class="login" id="loginForm" hidden>
     <div class="brand"><div class="coin">B</div>BNW&nbsp;LAB<span class="sep"></span><small>Kantor AI</small></div>
     <h2 id="loginTitle">Masuk</h2>
-    <p id="loginSub">Khusus admin. Pakai akun bnwlab.com Anda.</p>
+    <p id="loginSub">Khusus admin. Akun pembeli bnwlab.com tidak bisa masuk di sini.</p>
     <label for="loginEmail">Email</label>
     <input class="input" id="loginEmail" type="email" autocomplete="username" required>
     <div id="pwWrap"><label for="loginPw">Password</label>
@@ -1046,6 +1046,7 @@ Konten belum terbit: ${ide}`;
       if(error){lmsg.textContent='Gagal mengirim: '+error.message;return}
       lmsg.className='msg-err msg-ok';lmsg.textContent='Link reset dikirim ke email Anda.';return;
     }
+    if(email.toLowerCase()!==ADMIN_EMAIL){lmsg.textContent='Akun ini tidak punya akses ke Kantor AI.';btn.disabled=false;return}
     const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
     btn.disabled=false;
     if(error){lmsg.textContent=/invalid/i.test(error.message)?'Email atau password salah.':error.message;return}
@@ -1055,7 +1056,7 @@ Konten belum terbit: ${ide}`;
     forgotMode=!forgotMode;
     $('#pwWrap').hidden=forgotMode;$('#loginPw').required=false;
     $('#loginTitle').textContent=forgotMode?'Lupa password':'Masuk';
-    $('#loginSub').textContent=forgotMode?'Kami kirim link untuk membuat password baru.':'Khusus admin. Pakai akun bnwlab.com Anda.';
+    $('#loginSub').textContent=forgotMode?'Kami kirim link untuk membuat password baru.':'Khusus admin. Akun pembeli bnwlab.com tidak bisa masuk di sini.';
     $('#loginBtn').textContent=forgotMode?'Kirim link reset':'Masuk';
     $('#forgotBtn').textContent=forgotMode?'Kembali ke Masuk':'Lupa password?';
     lmsg.textContent='';
