@@ -168,6 +168,24 @@
   .modal .box{width:min(1100px,100%);height:min(780px,100%);background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
   .modal iframe{flex:1;border:0;background:#fff;width:100%}
 
+  /* Otak */
+  .tabs{display:flex;gap:6px}
+  .tab{font-size:12.5px;padding:6px 12px;border:1px solid var(--line-2);border-radius:20px;background:none;cursor:pointer;color:var(--muted)}
+  .tab.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .tab span{opacity:.7;margin-left:3px}
+  .mem{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+  .mem:last-child{border-bottom:0}
+  .mem .chk{margin-top:2px}
+  .chk.on{background:var(--accent);border-color:var(--accent)}
+  .chk.on::after{content:"";width:8px;height:4px;border:2px solid var(--accent-ink);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+  .mem.off .mtext{color:var(--dim)}
+  .mem .acts{display:flex;gap:6px;flex:none}
+  .mtext{white-space:pre-wrap;word-break:break-word}
+  .fl{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 5px}
+  .aibar label.lbl{display:flex;gap:5px;align-items:center;cursor:pointer}
+  .projnote{font-size:12px;color:var(--muted);padding:0 16px 8px}
+  .projnote:empty{display:none}
+
   @media (max-width:720px){
     .app{grid-template-columns:1fr}
     .sidebar{position:fixed;top:44px;left:0;bottom:0;width:240px;z-index:20;transform:translateX(-100%);transition:.2s}
@@ -176,6 +194,7 @@
     main{padding:14px}
     .clock{display:none}
     .msg{max-width:90%}
+    .mem{flex-wrap:wrap}.mem .acts{width:100%;justify-content:flex-end}
   }
 </style>
 </head>
@@ -198,6 +217,7 @@
     <a class="nav" data-view="tugas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tugas<span class="badge" id="badgeTasks">0</span></a>
     <a class="nav" data-view="catatan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Catatan</a>
     <div class="side-label">AI</div>
+    <a class="nav" data-view="otak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4a3 3 0 0 0-3 3v.2A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3 3 0 0 0 6 17a3 3 0 0 0 3 3h0a2 2 0 0 0 3-1.7V5.7A2 2 0 0 0 9 4z"/><path d="M15 4a3 3 0 0 1 3 3v.2A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3 3 0 0 1 18 17a3 3 0 0 1-3 3h0a2 2 0 0 1-3-1.7"/></svg>Otak<span class="badge" id="badgeMem">0</span></a>
     <a class="nav" data-view="pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M15 8l2 2"/></svg>Pengaturan AI<span class="badge" id="badgeKeys">0</span></a>
     <div class="side-label">Bisnis</div>
     <a class="nav" data-view="keuangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Keuangan</a>
@@ -251,8 +271,12 @@
           </select>
           <span class="lbl" style="margin-left:6px">Maks. token</span>
           <select class="input" id="aiMax"><option>4096</option><option selected>8192</option><option>16000</option><option>32000</option></select>
+          <span class="lbl" style="margin-left:6px">Proyek</span>
+          <select class="input" id="aiProject"><option value="">— tanpa proyek —</option></select>
+          <label class="lbl" title="Kirim ingatan Otak ke AI"><input type="checkbox" id="aiMemory" checked> Otak</label>
         </div>
         <div class="msgs" id="chatMsgs"></div>
+        <div class="projnote" id="projNote"></div>
         <div class="chips">
           <button class="chip" data-cmd="ringkasan">ringkasan</button>
           <button class="chip" data-cmd="tugas ">tugas …</button>
@@ -260,6 +284,7 @@
           <button class="chip" data-cmd="masuk 50000 top-up kredit">masuk …</button>
           <button class="chip" data-cmd="keluar 22000 BigJPG">keluar …</button>
           <button class="chip" data-cmd="konten ">konten …</button>
+          <button class="chip" data-cmd="ingat ">ingat …</button>
           <button class="chip" data-cmd="bantuan">bantuan</button>
         </div>
         <form class="composer" id="chatForm"><textarea class="input" id="chatInput" rows="2" placeholder="Tulis permintaan… (Enter kirim, Shift+Enter baris baru)" style="resize:vertical"></textarea><button class="btn primary" id="chatSend">Kirim</button></form>
@@ -270,9 +295,55 @@
     <section class="view" id="v-pengaturan">
       <div class="head"><div><h1>Pengaturan AI</h1><div class="sub">API key disimpan di server Supabase dan tidak pernah dikirim balik ke browser. Yang terlihat hanya 4 karakter terakhir.</div></div></div>
       <div class="prov" id="provList"></div>
+      <div class="head" style="margin:26px 0 12px"><div><h1 style="font-size:16px">Penyedia AI lain</h1><div class="sub">Tambah AI apa pun yang memakai format OpenAI: Groq, OpenRouter, Mistral, Qwen, Kimi, dan lainnya. Key-nya juga disimpan di server.</div></div></div>
+      <div class="prov" id="customList"></div>
+      <form class="card" id="customForm" style="margin-top:14px">
+        <div class="card-h"><h3 id="customTitle">Tambah penyedia</h3><button type="button" class="btn sm" id="customCancel" hidden>Batal ubah</button></div>
+        <div class="card-b">
+          <label class="fl" for="cPreset">Pilih cepat</label>
+          <select class="input" id="cPreset"></select>
+          <div class="row" style="flex-wrap:wrap;margin-top:0">
+            <div style="flex:1;min-width:180px"><label class="fl" for="cName">Nama</label><input class="input" id="cName" maxlength="60" placeholder="mis. Groq"></div>
+            <div style="width:180px"><label class="fl" for="cId">Kode</label><input class="input mono" id="cId" maxlength="31" placeholder="mis. groq"></div>
+          </div>
+          <label class="fl" for="cBase">Alamat API</label>
+          <input class="input mono" id="cBase" placeholder="https://api.contoh.com/v1">
+          <label class="fl" for="cKey">API key</label>
+          <input class="input" id="cKey" type="password" autocomplete="off" placeholder="Tempel API key di sini">
+          <label class="fl" for="cModels">Model manual (opsional)</label>
+          <textarea class="input mono" id="cModels" rows="2" placeholder="Satu nama model per baris. Kosongkan jika penyedia punya daftar model sendiri."></textarea>
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-top:12px"><span class="meta" id="cHint" style="margin:0"></span><button class="btn primary" id="cSave">Simpan &amp; periksa</button></div>
+        </div>
+      </form>
       <div class="card" style="margin-top:14px">
         <div class="card-h"><h3>Pemakaian terakhir</h3><button class="btn sm" id="usageRefresh">Muat ulang</button></div>
         <div class="card-b" style="overflow:auto"><table><thead><tr><th>Waktu</th><th>AI</th><th>Model</th><th class="num">Token masuk</th><th class="num">Token keluar</th><th>Status</th></tr></thead><tbody id="usageTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- OTAK -->
+    <section class="view" id="v-otak">
+      <div class="head">
+        <div><h1>Otak</h1><div class="sub">Ingatan jangka panjang yang dibaca semua AI, dan ruang simpan untuk tiap proyek.</div></div>
+        <div class="tabs"><button class="tab active" data-otab="mem">Ingatan<span id="cMem">0</span></button><button class="tab" data-otab="proj">Proyek<span id="cProj">0</span></button></div>
+      </div>
+      <div id="o-mem">
+        <form class="card card-b" id="memForm" style="margin-bottom:14px">
+          <textarea class="input" id="memInput" rows="2" maxlength="2000" placeholder="Hal yang perlu diingat semua AI, mis. Gaya bnwlab.com: hitam-putih, mode gelap, font Inter"></textarea>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap"><input class="input" id="memCat" list="memCats" maxlength="40" placeholder="Kategori (mis. Bisnis, Gaya, Roblox)" style="flex:1;min-width:180px"><datalist id="memCats"></datalist><button class="btn primary">Simpan ke Otak</button></div>
+        </form>
+        <div class="card">
+          <div class="card-h"><h3 id="memHead">Ingatan</h3><input class="input" id="memSearch" placeholder="Cari…" style="width:200px;padding:5px 8px"></div>
+          <div class="card-b" style="padding-top:2px"><div id="memList"></div></div>
+        </div>
+      </div>
+      <div id="o-proj" hidden>
+        <form class="row card card-b" id="projForm" style="margin-bottom:14px;flex-wrap:wrap">
+          <input class="input" id="projName" maxlength="120" placeholder="Nama proyek baru, mis. Monster Chase" style="flex:1;min-width:200px" autocomplete="off">
+          <select class="input" id="projKind" style="width:200px"><option value="umum">Umum</option><option value="game">Game web HTML5</option><option value="roblox">Script Roblox (Luau)</option><option value="web">Website / alat bnwlab.com</option></select>
+          <button class="btn primary">Buat proyek</button>
+        </form>
+        <div class="prov" id="projList"></div>
       </div>
     </section>
 
@@ -490,6 +561,7 @@
 • <b>masuk</b> 50000 top-up kredit → catat pemasukan
 • <b>keluar</b> 22000 BigJPG → catat pengeluaran
 • <b>konten:</b> tutorial halftone → ide konten Instagram
+• <b>ingat:</b> gaya bnwlab.com hitam-putih → simpan ke Otak (dibaca semua AI)
 • <b>ringkasan</b> → rangkuman hari ini
 Selain itu, pesan apa pun dikirim ke AI yang dipilih.`;
   function parseAmount(s){const m=s.replace(/\./g,'').match(/(\d+(?:,\d+)?)\s*(rb|ribu|k|jt|juta)?/i);if(!m)return null;let n=parseFloat(m[1].replace(',','.'));const u=(m[2]||'').toLowerCase();if(['rb','ribu','k'].includes(u))n*=1e3;if(['jt','juta'].includes(u))n*=1e6;return{n,rest:s.replace(m[0],'').trim()}}
@@ -517,6 +589,7 @@ Konten belum terbit: ${ide}`;
       if(!p||!p.n)return 'Jumlahnya belum ada. Contoh: masuk 50rb top-up kredit';
       addFin(type,p.n,p.rest);return `${type==='in'?'Pemasukan':'Pengeluaran'} ${rp(p.n)} dicatat${p.rest?' — '+esc(p.rest):''}.`}
     if(m=s.match(/^(konten|ide konten)\s*:\s*(.+)/i)||s.match(/^(konten)\s+(.{1,140})$/i)){addContent(m[2]);return `Ide konten ditambahkan: <b>${esc(m[2])}</b>`}
+    if(m=s.match(/^(ingat|otak)\s*:\s*([\s\S]{1,2000})$/i)){addMemory(m[2].trim(),'Umum');return `Disimpan ke Otak: <b>${esc(m[2].trim())}</b>. Semua AI akan membacanya.`}
     return null;
   }
 
@@ -528,7 +601,21 @@ Konten belum terbit: ${ide}`;
     {id:'deepseek',name:'DeepSeek',url:'https://platform.deepseek.com/api_keys',hint:'sk-…'},
     {id:'xai',name:'Grok (xAI)',url:'https://console.x.ai',hint:'xai-…'}
   ];
-  const pName=id=>(PROVIDERS.find(p=>p.id===id)||{}).name||id;
+  let customProv=[];
+  const pName=id=>(PROVIDERS.find(p=>p.id===id)||customProv.find(p=>p.id===id)||{}).name||id;
+  const KINDS={umum:'Umum',game:'Game web HTML5',roblox:'Script Roblox (Luau)',web:'Website / alat bnwlab.com'};
+  const PRESETS=[
+    {id:'',name:'Lainnya (isi sendiri)',base:''},
+    {id:'groq',name:'Groq',base:'https://api.groq.com/openai/v1',url:'https://console.groq.com/keys'},
+    {id:'openrouter',name:'OpenRouter',base:'https://openrouter.ai/api/v1',url:'https://openrouter.ai/keys'},
+    {id:'mistral',name:'Mistral',base:'https://api.mistral.ai/v1',url:'https://console.mistral.ai/api-keys'},
+    {id:'qwen',name:'Qwen (Alibaba)',base:'https://dashscope-intl.aliyuncs.com/compatible-mode/v1'},
+    {id:'moonshot',name:'Kimi (Moonshot)',base:'https://api.moonshot.ai/v1'},
+    {id:'together',name:'Together AI',base:'https://api.together.xyz/v1'},
+    {id:'fireworks',name:'Fireworks',base:'https://api.fireworks.ai/inference/v1'},
+    {id:'cerebras',name:'Cerebras',base:'https://api.cerebras.ai/v1'},
+    {id:'perplexity',name:'Perplexity',base:'https://api.perplexity.ai',models:'sonar\nsonar-pro\nsonar-reasoning-pro'}
+  ];
   const SYS_BASE='Kamu adalah asisten pribadi di "Kantor AI" milik pemilik BNW Lab (bnwlab.com, alat persiapan gambar DTF: Cek Gambar, Halftone, Upscale, Vektor, Gangsheet, Redraw AI). Jawab dalam Bahasa Indonesia yang santai dan jelas kecuali diminta lain. Saat menulis kode, selalu beri kode lengkap dalam satu blok ``` dengan nama bahasanya.';
   const MODES={
     umum:SYS_BASE,
@@ -583,10 +670,31 @@ Konten belum terbit: ${ide}`;
     return `<div class="msg ai">${md(c.t)}${c.meta?`<div class="meta">${esc(c.meta)}</div>`:''}</div>`;
   }
   let pending=null;
+  // ---------- Otak & proyek ----------
+  let memories=[], projects=[];
+  const projTimers=new Map();
+  function curProject(){const id=aiSettings().project;return id?projects.find(p=>p.id===id)||null:null}
+  function chatOf(p){if(p){if(!Array.isArray(p.chat))p.chat=[];return p.chat}return S.chat}
+  function persistChat(p){
+    if(!p){save();return}
+    p.chat=p.chat.slice(-60);
+    clearTimeout(projTimers.get(p.id));setSync('busy','Menyimpan…');
+    projTimers.set(p.id,setTimeout(async()=>{
+      projTimers.delete(p.id);
+      const upd={chat:p.chat,latest_code:p.latest_code??null,latest_lang:p.latest_lang??null,updated_at:new Date().toISOString()};
+      const {error}=await sb.from('kantor_projects').update(upd).eq('id',p.id);
+      if(error){setSync('err','Gagal simpan');toast('Gagal menyimpan proyek: '+error.message)}else{p.updated_at=upd.updated_at;setSync('','Tersimpan');renderProjects()}
+    },600));
+  }
+  function lastCode(text){const re=/```([^\n`]*)\n([\s\S]*?)```/g;let m,last=null;while((m=re.exec(text)))last=m;return last?{lang:(last[1].trim().toLowerCase()||'kode'),code:last[2].replace(/\n$/,'')}:null}
+
   function renderChat(){
     codeStore.length=0;
-    const hello={r:'ai',h:'Halo, saya asisten Kantor AI BNW Lab. Pilih AI dan model di atas, lalu tulis permintaan Anda. Ketik <b>bantuan</b> untuk perintah cepat.'};
-    const hist=(S.chat.length?S.chat:[hello]).concat(pending?[pending]:[]);
+    const p=curProject(), chat=chatOf(p);
+    const hello=p?{r:'ai',h:`Proyek <b>${esc(p.name)}</b> dibuka. Catatan proyek${p.latest_code?' dan kode terakhirnya':''} ikut dibaca AI. Percakapan di sini tersimpan di proyek ini.`}
+      :{r:'ai',h:'Halo, saya asisten Kantor AI BNW Lab. Pilih AI dan model di atas, lalu tulis permintaan Anda. Ketik <b>bantuan</b> untuk perintah cepat.'};
+    $('#projNote').textContent=p?`Proyek: ${p.name} · ${KINDS[p.kind]||p.kind}`:'';
+    const hist=(chat.length?chat:[hello]).concat(pending?[pending]:[]);
     $('#chatMsgs').innerHTML=hist.map(bubble).join('');
     $('#miniMsgs').innerHTML=hist.slice(-6).map(bubble).join('');
     ['#chatMsgs','#miniMsgs'].forEach(s=>{const el=$(s);el.scrollTop=el.scrollHeight});
@@ -595,10 +703,11 @@ Konten belum terbit: ${ide}`;
   function aiSettings(){S.ai=S.ai||{provider:'',model:'',mode:'umum',max:8192};return S.ai}
   function fillProviderSelect(){
     const a=aiSettings();const sel=$('#aiProvider');
-    const avail=PROVIDERS.filter(p=>keyStatus[p.id]);
-    sel.innerHTML=avail.length?avail.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''):'<option value="">— belum ada API key —</option>';
-    if(avail.length){if(!keyStatus[a.provider])a.provider=avail[0].id;sel.value=a.provider}
+    const avail=PROVIDERS.filter(p=>keyStatus[p.id]).concat(customProv);
+    sel.innerHTML=avail.length?avail.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">— belum ada API key —</option>';
+    if(avail.length){if(!avail.some(p=>p.id===a.provider))a.provider=avail[0].id;sel.value=a.provider}else a.provider='';
     $('#aiMode').value=a.mode||'umum';$('#aiMax').value=String(a.max||8192);
+    $('#aiMemory').checked=a.memory!==false;
     $('#badgeKeys').textContent=avail.length;
     fillModels();
   }
@@ -612,43 +721,60 @@ Konten belum terbit: ${ide}`;
     }
     const list=modelsCache[a.provider];
     sel.innerHTML='<option value="">— pilih model —</option>'+list.map(m=>`<option>${esc(m)}</option>`).join('');
-    if(a.model&&list.includes(a.model))sel.value=a.model;else{a.model='';}
+    if(a.model&&list.includes(a.model))sel.value=a.model;
+    else{const was=a.model;a.model=list[0]||'';sel.value=a.model;if(was!==a.model)save()}
   }
   $('#aiProvider').onchange=e=>{const a=aiSettings();a.provider=e.target.value;a.model='';save();fillModels()};
   $('#aiModel').onchange=e=>{aiSettings().model=e.target.value;save()};
   $('#aiMode').onchange=e=>{aiSettings().mode=e.target.value;save()};
   $('#aiMax').onchange=e=>{aiSettings().max=+e.target.value;save()};
   $('#aiRefresh').onclick=()=>fillModels(true);
+  $('#aiMemory').onchange=e=>{aiSettings().memory=e.target.checked;save()};
+  $('#aiProject').onchange=e=>{if(busy){e.target.value=aiSettings().project||'';return}openProject(e.target.value)};
+  function openProject(id){
+    const a=aiSettings();const p=id?projects.find(x=>x.id===id):null;
+    a.project=p?p.id:'';if(p)a.mode=p.kind;save();
+    fillProjectSelect();$('#aiMode').value=a.mode||'umum';renderChat();
+  }
+  function fillProjectSelect(){
+    const a=aiSettings();const sel=$('#aiProject');
+    if(a.project&&!projects.some(p=>p.id===a.project))a.project='';
+    sel.innerHTML='<option value="">— tanpa proyek —</option>'+projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    sel.value=a.project||'';
+  }
 
   async function askAI(){
     const a=aiSettings();
-    if(!a.provider){S.chat.push({r:'ai',local:true,h:'Belum ada API key. Buka menu <b>Pengaturan AI</b> untuk mengisinya.'});save();renderChat();return}
-    if(!a.model){S.chat.push({r:'ai',local:true,h:'Pilih model AI dulu di bagian atas.'});save();renderChat();return}
-    const history=S.chat.filter(c=>!c.local&&!c.err&&c.t).slice(-30).map(c=>({role:c.r==='me'?'user':'assistant',content:c.t}));
+    if(!a.provider){chatOf(curProject()).push({r:'ai',local:true,h:'Belum ada API key. Buka menu <b>Pengaturan AI</b> untuk mengisinya.'});persistChat(curProject());renderChat();return}
+    if(!a.model){chatOf(curProject()).push({r:'ai',local:true,h:'Pilih model AI dulu di bagian atas.'});persistChat(curProject());renderChat();return}
+    const p=curProject(), chat=chatOf(p);
+    const history=chat.filter(c=>!c.local&&!c.err&&c.t).slice(-30).map(c=>({role:c.r==='me'?'user':'assistant',content:c.t}));
     busy=true;$('#chatSend').disabled=true;
     const t0=Date.now();pending={pending:true,t:`${pName(a.provider)} sedang menulis…`};renderChat();
     const timer=setInterval(()=>{const el=document.getElementById('pendingMsg');if(el)el.textContent=`${pName(a.provider)} sedang menulis… ${Math.round((Date.now()-t0)/1000)} dtk`},1000);
     try{
-      const out=await callAI({action:'chat',provider:a.provider,model:a.model,system:MODES[a.mode]||MODES.umum,messages:history,max_tokens:a.max||8192});
+      const out=await callAI({action:'chat',provider:a.provider,model:a.model,system:MODES[a.mode]||MODES.umum,messages:history,max_tokens:a.max||8192,project_id:p?p.id:'',use_memory:a.memory!==false});
       const secs=Math.round((Date.now()-t0)/1000);
       let meta=`${a.model} · ${secs} dtk`;if(out.usage&&out.usage.output!=null)meta+=` · ${out.usage.input||0}→${out.usage.output} token`;
       if(/max_tokens|length|MAX_TOKENS/i.test(out.stop||''))meta+=' · TERPOTONG: naikkan Maks. token lalu minta "lanjutkan"';
-      S.chat.push({r:'ai',t:out.text||'(jawaban kosong)',meta});
-    }catch(e){S.chat.push({r:'ai',err:true,t:'Gagal: '+e.message})}
-    finally{clearInterval(timer);pending=null;busy=false;$('#chatSend').disabled=false;S.chat=S.chat.slice(-60);save();renderChat()}
+      if(p){const c=lastCode(out.text||'');if(c&&c.code.trim().length>20){p.latest_code=c.code;p.latest_lang=c.lang;meta+=' · kode disimpan ke proyek'}}
+      chat.push({r:'ai',t:out.text||'(jawaban kosong)',meta});
+    }catch(e){chat.push({r:'ai',err:true,t:'Gagal: '+e.message})}
+    finally{clearInterval(timer);pending=null;busy=false;$('#chatSend').disabled=false;if(!p)S.chat=S.chat.slice(-60);persistChat(p);renderChat()}
   }
   function send(text){
     if(!text.trim()||busy)return;
-    S.chat.push({r:'me',t:text});
+    const p=curProject(), chat=chatOf(p);
+    const mine={r:'me',t:text};chat.push(mine);
     const local=reply(text);
-    if(local!==null){S.chat.push({r:'ai',local:true,h:local});S.chat=S.chat.slice(-60);save();renderChat();return}
+    if(local!==null){mine.local=true;chat.push({r:'ai',local:true,h:local});if(!p)S.chat=S.chat.slice(-60);persistChat(p);renderChat();return}
     renderChat();askAI();
   }
   $('#chatForm').onsubmit=e=>{e.preventDefault();const v=$('#chatInput').value;$('#chatInput').value='';send(v)};
   $('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#chatForm').requestSubmit()}});
   $('#miniForm').onsubmit=e=>{e.preventDefault();const v=$('#miniInput').value;$('#miniInput').value='';send(v)};
   $$('.chip').forEach(c=>c.onclick=()=>{const v=c.dataset.cmd;if(v.endsWith(' ')){$('#chatInput').value=v.trim()+': ';$('#chatInput').focus()}else send(v)});
-  $('#clearChat').onclick=()=>{if(busy)return;S.chat=[];save();renderChat()};
+  $('#clearChat').onclick=()=>{if(busy)return;const p=curProject();if(p){p.chat=[];persistChat(p)}else{S.chat=[];save()}renderChat()};
 
   // Settings view
   function renderProviders(){
@@ -675,8 +801,8 @@ Konten belum terbit: ${ide}`;
     try{await callAI({action:'delete_key',provider});delete modelsCache[provider];toast('Key dihapus');await loadKeyStatus()}catch(err){toast(err.message)}
   });
   async function loadKeyStatus(){
-    try{keyStatus=(await callAI({action:'status'})).status||{}}catch(e){toast('Gagal memuat status AI: '+e.message)}
-    renderProviders();fillProviderSelect();
+    try{const st=await callAI({action:'status'});keyStatus=st.status||{};customProv=st.custom||[]}catch(e){toast('Gagal memuat status AI: '+e.message)}
+    renderProviders();renderCustom();fillProviderSelect();
   }
   async function loadUsage(){
     const {data,error}=await sb.from('kantor_ai_usage').select('created_at,provider,model,input_tokens,output_tokens,ok,error').order('created_at',{ascending:false}).limit(25);
@@ -685,6 +811,163 @@ Konten belum terbit: ${ide}`;
   }
   $('#usageRefresh').onclick=loadUsage;
   $$('.nav[data-view="pengaturan"]').forEach(n=>n.addEventListener('click',loadUsage));
+
+  // Custom providers
+  let editingCustom=null;
+  $('#cPreset').innerHTML=PRESETS.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('');
+  $('#cPreset').onchange=e=>{
+    const x=PRESETS[+e.target.value];if(editingCustom)return;
+    $('#cName').value=x.id?x.name:'';$('#cId').value=x.id;$('#cBase').value=x.base;$('#cModels').value=x.models||'';
+    $('#cHint').innerHTML=x.url?`<a href="${x.url}" target="_blank" rel="noopener" style="color:var(--muted)">Ambil API key ${esc(x.name)} ↗</a>`:'';
+  };
+  $('#cName').oninput=e=>{if(!editingCustom&&!$('#cId').dataset.touched)$('#cId').value=e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,31)};
+  $('#cId').oninput=e=>{e.target.dataset.touched='1'};
+  function resetCustomForm(){
+    editingCustom=null;$('#customForm').reset();delete $('#cId').dataset.touched;$('#cId').disabled=false;$('#cPreset').disabled=false;
+    $('#customTitle').textContent='Tambah penyedia';$('#customCancel').hidden=true;$('#cKey').placeholder='Tempel API key di sini';$('#cHint').textContent='';
+  }
+  $('#customCancel').onclick=resetCustomForm;
+  function renderCustom(){
+    $('#customList').innerHTML=customProv.length?customProv.map(c=>{
+      let host='';try{host=new URL(c.base_url).host}catch(e){host=c.base_url}
+      const nm=(c.models||'').split(/\n/).filter(Boolean).length;
+      return `<div class="card" data-cprov="${esc(c.id)}"><div class="card-h"><h3>${esc(c.name)}</h3><div class="row"><button class="btn sm" data-cact="edit">Ubah</button><button class="btn sm" data-cact="del">Hapus</button></div></div><div class="card-b">
+        <div class="pstat on">● Tersimpan ••••${esc(c.last4)} · ${new Date(c.updated_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</div>
+        <div class="meta mono">${esc(c.id)} · ${esc(host)}${nm?` · ${nm} model manual`:''}</div></div></div>`}).join('')
+      :'<div class="empty" style="grid-column:1/-1;border:1px dashed var(--line);border-radius:8px">Belum ada penyedia tambahan</div>';
+  }
+  $('#customForm').onsubmit=async e=>{
+    e.preventDefault();
+    const body={action:'custom_save',id:$('#cId').value.trim().toLowerCase(),name:$('#cName').value.trim(),base_url:$('#cBase').value.trim(),key:$('#cKey').value.trim(),models:$('#cModels').value};
+    if(!body.name||!body.id||!body.base_url){toast('Isi nama, kode, dan alamat API');return}
+    if(!editingCustom&&!body.key){toast('Isi API key');return}
+    const btn=$('#cSave');btn.disabled=true;btn.textContent='Memeriksa…';
+    try{const out=await callAI(body);modelsCache[body.id]=out.models||[];toast(`${body.name} tersimpan · ${(out.models||[]).length} model`);resetCustomForm();await loadKeyStatus()}
+    catch(err){toast(err.message);$('#cHint').textContent=err.message}
+    finally{btn.disabled=false;btn.textContent='Simpan & periksa'}
+  };
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-cact]');if(!b)return;
+    const id=b.closest('[data-cprov]').dataset.cprov;const c=customProv.find(x=>x.id===id);if(!c)return;
+    if(b.dataset.cact==='edit'){
+      editingCustom=id;$('#cPreset').value='0';$('#cPreset').disabled=true;
+      $('#cName').value=c.name;$('#cId').value=c.id;$('#cId').disabled=true;$('#cBase').value=c.base_url;$('#cModels').value=c.models||'';
+      $('#cKey').value='';$('#cKey').placeholder='Kosongkan untuk tetap memakai key ••••'+c.last4;
+      $('#customTitle').textContent='Ubah '+c.name;$('#customCancel').hidden=false;$('#cHint').textContent='';
+      $('#customForm').scrollIntoView({behavior:'smooth',block:'center'});return;
+    }
+    if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Yakin hapus?';setTimeout(()=>{if(b.isConnected){b.dataset.confirm='';b.textContent='Hapus'}},4000);return}
+    try{await callAI({action:'custom_delete',id});delete modelsCache[id];if(editingCustom===id)resetCustomForm();toast(c.name+' dihapus');await loadKeyStatus()}catch(err){toast(err.message)}
+  });
+
+  // Otak view
+  $$('[data-otab]').forEach(t=>t.onclick=()=>{
+    $$('[data-otab]').forEach(x=>x.classList.toggle('active',x===t));
+    $('#o-mem').hidden=t.dataset.otab!=='mem';$('#o-proj').hidden=t.dataset.otab!=='proj';
+  });
+  async function loadOtak(){
+    const [m,pj]=await Promise.all([
+      sb.from('kantor_memory').select('*').order('updated_at',{ascending:false}),
+      sb.from('kantor_projects').select('*').order('updated_at',{ascending:false})
+    ]);
+    if(m.error)toast('Gagal memuat Otak: '+m.error.message);else memories=m.data||[];
+    if(pj.error)toast('Gagal memuat proyek: '+pj.error.message);else projects=pj.data||[];
+    renderMemories();renderProjects();fillProjectSelect();renderChat();
+  }
+  async function addMemory(content,category){
+    const {data,error}=await sb.from('kantor_memory').insert({content:content.slice(0,2000),category:(category||'Umum').slice(0,40),pinned:true}).select().single();
+    if(error){toast('Gagal menyimpan ke Otak: '+error.message);return false}
+    memories.unshift(data);renderMemories();return true;
+  }
+  async function updateMemory(id,fields){
+    const {data,error}=await sb.from('kantor_memory').update({...fields,updated_at:new Date().toISOString()}).eq('id',id).select().single();
+    if(error){toast('Gagal menyimpan: '+error.message);return false}
+    const i=memories.findIndex(x=>x.id===id);if(i>-1)memories[i]=data;renderMemories();return true;
+  }
+  let editingMem=null;
+  function renderMemories(){
+    const q=($('#memSearch').value||'').toLowerCase().trim();
+    const cats=[...new Set(['Umum','Bisnis','Gaya','Roblox','Game','Website',...memories.map(m=>m.category)])];
+    $('#memCats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+    const on=memories.filter(m=>m.pinned).length;
+    $('#badgeMem').textContent=on;$('#cMem').textContent=memories.length;
+    $('#memHead').textContent=`Ingatan · ${on} aktif dibaca AI`;
+    const list=memories.filter(m=>!q||m.content.toLowerCase().includes(q)||m.category.toLowerCase().includes(q))
+      .sort((a,b)=>a.category.localeCompare(b.category)||b.updated_at.localeCompare(a.updated_at));
+    $('#memList').innerHTML=list.length?list.map(m=>{
+      if(editingMem===m.id)return `<div class="mem" data-mid="${m.id}"><div class="t"><textarea class="input" rows="3" maxlength="2000" data-medit>${esc(m.content)}</textarea><input class="input" list="memCats" maxlength="40" data-mcat value="${esc(m.category)}" style="margin-top:6px"></div><div class="acts"><button class="btn sm primary" data-mact="save">Simpan</button><button class="btn sm" data-mact="cancel">Batal</button></div></div>`;
+      return `<div class="mem ${m.pinned?'':'off'}" data-mid="${m.id}"><button class="chk ${m.pinned?'on':''}" data-mact="pin" title="${m.pinned?'Aktif: dibaca AI. Klik untuk menonaktifkan':'Nonaktif: tidak dibaca AI. Klik untuk mengaktifkan'}"></button><div class="t"><div class="mtext">${esc(m.content)}</div><div class="meta"><span class="tag">${esc(m.category)}</span> ${new Date(m.updated_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}${m.pinned?'':' · nonaktif'}</div></div><div class="acts"><button class="btn sm" data-mact="edit">Ubah</button><button class="btn sm" data-mact="del">Hapus</button></div></div>`;
+    }).join(''):`<div class="empty">${memories.length?'Tidak ada yang cocok':'Otak masih kosong. Tulis hal yang perlu diingat semua AI di atas, atau ketik <b>ingat: …</b> di Asisten.'}</div>`;
+  }
+  $('#memSearch').oninput=renderMemories;
+  $('#memForm').onsubmit=async e=>{
+    e.preventDefault();const v=$('#memInput').value.trim();if(!v)return;
+    if(await addMemory(v,$('#memCat').value.trim()||'Umum')){$('#memInput').value='';toast('Disimpan ke Otak')}
+  };
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-mact]');if(!b)return;
+    const id=b.closest('[data-mid]').dataset.mid;const m=memories.find(x=>x.id===id);if(!m)return;
+    const a=b.dataset.mact;
+    if(a==='pin'){await updateMemory(id,{pinned:!m.pinned});return}
+    if(a==='edit'){editingMem=id;renderMemories();return}
+    if(a==='cancel'){editingMem=null;renderMemories();return}
+    if(a==='save'){const row=b.closest('[data-mid]');const c=row.querySelector('[data-medit]').value.trim();if(!c){toast('Isi tidak boleh kosong');return}
+      editingMem=null;if(await updateMemory(id,{content:c,category:row.querySelector('[data-mcat]').value.trim()||'Umum'}))toast('Ingatan diperbarui');return}
+    if(a==='del'){
+      if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Yakin hapus?';setTimeout(()=>{if(b.isConnected){b.dataset.confirm='';b.textContent='Hapus'}},4000);return}
+      const {error}=await sb.from('kantor_memory').delete().eq('id',id);
+      if(error){toast('Gagal menghapus: '+error.message);return}
+      memories=memories.filter(x=>x.id!==id);renderMemories();toast('Ingatan dihapus');
+    }
+  });
+
+  function renderProjects(){
+    $('#cProj').textContent=projects.length;
+    $('#projList').innerHTML=projects.length?projects.map(p=>{
+      const code=p.latest_code||'';const isHtml=p.latest_lang==='html'||/^\s*<!doctype html|^\s*<html/i.test(code);
+      const n=Array.isArray(p.chat)?p.chat.filter(c=>c.r==='me').length:0;
+      return `<div class="card" data-pid="${p.id}"><div class="card-h"><h3>${esc(p.name)}</h3><span class="tag">${esc(KINDS[p.kind]||p.kind)}</span></div><div class="card-b">
+        <div class="meta" style="margin:0 0 8px">Diubah ${new Date(p.updated_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${n} permintaan di chat</div>
+        <label class="fl" style="margin-top:0">Catatan proyek (dibaca AI saat proyek dibuka)</label>
+        <textarea class="input" rows="4" data-pnotes placeholder="Tujuan, aturan, ide, daftar fitur…">${esc(p.notes||'')}</textarea>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm primary" data-pjact="open">Buka di Asisten</button><button class="btn sm" data-pjact="notes">Simpan catatan</button><button class="btn sm" data-pjact="del">Hapus</button></div>
+        <div class="meta" style="margin-top:10px">${code?`Kode terakhir: ${esc(p.latest_lang||'kode')} · ${code.split('\n').length} baris`:'Belum ada kode. Kode terakhir dari jawaban AI di proyek ini tersimpan otomatis.'}</div>
+        ${code?`<div class="row" style="margin-top:6px;flex-wrap:wrap">${isHtml?'<button class="btn sm" data-pjact="preview">▶ Pratinjau</button>':''}<button class="btn sm" data-pjact="copy">Salin</button><button class="btn sm" data-pjact="dl">Unduh</button></div>`:''}
+      </div></div>`}).join('')
+      :'<div class="empty" style="grid-column:1/-1;border:1px dashed var(--line);border-radius:8px">Belum ada proyek. Buat satu di atas, mis. untuk game Roblox atau alat bnwlab.com.</div>';
+  }
+  $('#projForm').onsubmit=async e=>{
+    e.preventDefault();const name=$('#projName').value.trim();if(!name)return;
+    const {data,error}=await sb.from('kantor_projects').insert({name,kind:$('#projKind').value}).select().single();
+    if(error){toast('Gagal membuat proyek: '+error.message);return}
+    projects.unshift(data);$('#projName').value='';renderProjects();fillProjectSelect();toast('Proyek dibuat');
+  };
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-pjact]');if(!b)return;
+    const card=b.closest('[data-pid]');const id=card.dataset.pid;const p=projects.find(x=>x.id===id);if(!p)return;
+    const a=b.dataset.pjact;
+    if(a==='open'){if(busy){toast('Tunggu jawaban AI selesai dulu');return}openProject(id);go('asisten');return}
+    if(a==='notes'){
+      const notes=card.querySelector('[data-pnotes]').value;
+      const {error}=await sb.from('kantor_projects').update({notes,updated_at:new Date().toISOString()}).eq('id',id);
+      if(error){toast('Gagal menyimpan: '+error.message);return}
+      p.notes=notes;p.updated_at=new Date().toISOString();toast('Catatan proyek disimpan');renderProjects();return;
+    }
+    if(a==='preview'){openPreview(p.latest_code||'');return}
+    if(a==='copy'){navigator.clipboard.writeText(p.latest_code||'').then(()=>toast('Kode disalin')).catch(()=>toast('Gagal menyalin'));return}
+    if(a==='dl'){
+      const ext={html:'html',lua:'lua',luau:'lua',javascript:'js',js:'js',css:'css',python:'py',json:'json',typescript:'ts',ts:'ts',sql:'sql',gdscript:'gd'}[p.latest_lang]||'txt';
+      const el=document.createElement('a');el.href=URL.createObjectURL(new Blob([p.latest_code||''],{type:'text/plain'}));
+      el.download=(p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'proyek')+'.'+ext;el.click();return;
+    }
+    if(a==='del'){
+      if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Yakin hapus?';setTimeout(()=>{if(b.isConnected){b.dataset.confirm='';b.textContent='Hapus'}},4000);return}
+      const {error}=await sb.from('kantor_projects').delete().eq('id',id);
+      if(error){toast('Gagal menghapus: '+error.message);return}
+      projects=projects.filter(x=>x.id!==id);if(aiSettings().project===id){aiSettings().project='';save()}
+      renderProjects();fillProjectSelect();renderChat();toast('Proyek dihapus');
+    }
+  });
 
   // Backup
   $('#exportBtn').onclick=e=>{e.preventDefault();const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kantor-ai-cadangan-'+todayISO()+'.json';a.click()};
@@ -741,7 +1024,7 @@ Konten belum terbit: ${ide}`;
     else S={...blank};
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
     setSync('','Tersimpan');render();renderChat();
-    loadKeyStatus();
+    loadKeyStatus();loadOtak();
   }
 
   async function enter(session){
@@ -785,7 +1068,7 @@ Konten belum terbit: ${ide}`;
   };
   $('#logoutBtn').onclick=async()=>{
     if(pushTimer){clearTimeout(pushTimer);await pushNow()}
-    await sb.auth.signOut();user=null;S={...blank};
+    await sb.auth.signOut();user=null;S={...blank};memories=[];projects=[];customProv=[];renderMemories();renderProjects();
     try{localStorage.removeItem(KEY)}catch(e){}
     render();renderChat();showLogin('Anda sudah keluar.');
   };
