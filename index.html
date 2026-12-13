@@ -184,6 +184,22 @@
   .fl{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 5px}
   .aibar label.lbl{display:flex;gap:5px;align-items:center;cursor:pointer}
   .projnote{font-size:12px;color:var(--muted);padding:0 16px 8px}
+  /* Mode rapat */
+  #meetToggle.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .aibar.meeting .single{opacity:.4;pointer-events:none}
+  .meetbar{padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:7px}
+  .meetbar .mhint{font-size:12px;color:var(--muted)}
+  .mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mrow select{width:auto;max-width:220px;padding:5px 8px}
+  .mrow .lead{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--muted);cursor:pointer}
+  .mrow .lead input{accent-color:var(--accent)}
+  .mcost{font-size:12px;color:var(--warn)}
+  .meetd{margin-top:10px;border-top:1px dashed var(--line-2);padding-top:8px;white-space:normal}
+  .meetd summary{cursor:pointer;font-size:12px;color:var(--muted)}
+  .meetd .ans{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);white-space:pre-wrap}
+  .meetd .ans h4{font-size:12px;font-weight:600;margin-bottom:4px;white-space:normal}
+  .meetd .ans.err{border-color:var(--bad);color:var(--bad)}
+  .meetd .ans .meta{margin-top:4px}
   .projnote:empty{display:none}
 
   /* Ruang kantor */
@@ -209,6 +225,7 @@
     .clock{display:none}
     .msg{max-width:90%}
     .mem{flex-wrap:wrap}.mem .acts{width:100%;justify-content:flex-end}
+    .mrow select{max-width:44%}
   }
 </style>
 </head>
@@ -281,11 +298,12 @@
     <section class="view" id="v-asisten">
       <div class="head"><div><h1>Asisten pribadi</h1><div class="sub">Pilih AI dan mode, lalu ketik permintaan. Perintah cepat (tugas, catat, masuk, keluar, konten, ringkasan) tetap jalan tanpa AI.</div></div><button class="btn sm" id="clearChat">Percakapan baru</button></div>
       <div class="card chat">
-        <div class="aibar">
-          <span class="lbl">AI</span>
-          <select class="input" id="aiProvider"></select>
-          <select class="input" id="aiModel"><option value="">— pilih model —</option></select>
-          <button type="button" class="btn sm" id="aiRefresh" title="Muat ulang daftar model">↻</button>
+        <div class="aibar" id="aiBar">
+          <button type="button" class="btn sm" id="meetToggle" title="Mode rapat: beberapa AI menjawab sekaligus, lalu satu AI menggabungkan" aria-pressed="false">Rapat</button>
+          <span class="lbl single">AI</span>
+          <select class="input single" id="aiProvider"></select>
+          <select class="input single" id="aiModel"><option value="">— pilih model —</option></select>
+          <button type="button" class="btn sm single" id="aiRefresh" title="Muat ulang daftar model">↻</button>
           <span class="lbl" style="margin-left:6px">Mode</span>
           <select class="input" id="aiMode">
             <option value="umum">Umum</option>
@@ -299,6 +317,7 @@
           <select class="input" id="aiProject"><option value="">— tanpa proyek —</option></select>
           <label class="lbl" title="Kirim ingatan Otak ke AI"><input type="checkbox" id="aiMemory" checked> Otak</label>
         </div>
+        <div class="meetbar" id="meetBar" hidden></div>
         <div class="msgs" id="chatMsgs"></div>
         <div class="projnote" id="projNote"></div>
         <div class="chips">
@@ -692,7 +711,13 @@ Konten belum terbit: ${ide}`;
     if(c.r==='me')return `<div class="msg me">${esc(c.t!=null?c.t:'').replace(/\n/g,'<br>')||c.h||''}</div>`;
     if(c.err)return `<div class="msg ai err">${esc(c.t)}</div>`;
     if(c.local||c.h!=null)return `<div class="msg ai local">${c.h}</div>`;
-    return `<div class="msg ai">${md(c.t)}${c.meta?`<div class="meta">${esc(c.meta)}</div>`:''}</div>`;
+    return `<div class="msg ai">${md(c.t)}${c.meta?`<div class="meta">${esc(c.meta)}</div>`:''}${c.meet?meetDetails(c.meet):''}</div>`;
+  }
+  function meetDetails(m){
+    const ans=m.answers||[];
+    return `<details class="meetd"><summary>Lihat jawaban tiap AI di rapat (${ans.length})</summary>${ans.map(x=>x.e
+      ?`<div class="ans err"><h4>${esc(x.n)} · ${esc(x.m)}</h4>Gagal: ${esc(x.e)}</div>`
+      :`<div class="ans"><h4>${esc(x.n)} · ${esc(x.m)}</h4>${md(x.t)}<div class="meta">${esc(x.s)} dtk${x.tok?` · ${x.tok} token`:''}</div></div>`).join('')}</details>`;
   }
   let pending=null;
   // ---------- Otak & proyek ----------
@@ -717,7 +742,7 @@ Konten belum terbit: ${ide}`;
     codeStore.length=0;
     const p=curProject(), chat=chatOf(p);
     const hello=p?{r:'ai',h:`Proyek <b>${esc(p.name)}</b> dibuka. Catatan proyek${p.latest_code?' dan kode terakhirnya':''} ikut dibaca AI. Percakapan di sini tersimpan di proyek ini.`}
-      :{r:'ai',h:'Halo, saya asisten Kantor AI BNW Lab. Pilih AI dan model di atas, lalu tulis permintaan Anda. Ketik <b>bantuan</b> untuk perintah cepat.'};
+      :{r:'ai',h:meetSettings().on?'Mode rapat aktif. Tulis pertanyaan, semua AI yang ikut akan menjawab lalu jawabannya digabung jadi satu.':'Halo, saya asisten Kantor AI BNW Lab. Pilih AI dan model di atas, lalu tulis permintaan Anda. Tekan <b>Rapat</b> agar beberapa AI menjawab bersama. Ketik <b>bantuan</b> untuk perintah cepat.'};
     $('#projNote').textContent=p?`Proyek: ${p.name} · ${KINDS[p.kind]||p.kind}`:'';
     const hist=(chat.length?chat:[hello]).concat(pending?[pending]:[]);
     $('#chatMsgs').innerHTML=hist.map(bubble).join('');
@@ -735,6 +760,7 @@ Konten belum terbit: ${ide}`;
     $('#aiMemory').checked=a.memory!==false;
     $('#badgeKeys').textContent=avail.length;
     if(OFFICE)OFFICE.refresh();
+    if(meetSettings().on)meetDefaults().then(renderMeet);else renderMeet();
     fillModels();
   }
   async function fillModels(force){
@@ -770,6 +796,7 @@ Konten belum terbit: ${ide}`;
   }
 
   async function askAI(){
+    if(meetSettings().on)return askMeeting();
     const a=aiSettings();
     if(!a.provider){chatOf(curProject()).push({r:'ai',local:true,h:'Belum ada API key. Buka menu <b>Pengaturan AI</b> untuk mengisinya.'});persistChat(curProject());renderChat();return}
     if(!a.model){chatOf(curProject()).push({r:'ai',local:true,h:'Pilih model AI dulu di bagian atas.'});persistChat(curProject());renderChat();return}
@@ -790,6 +817,139 @@ Konten belum terbit: ${ide}`;
     }catch(e){chat.push({r:'ai',err:true,t:'Gagal: '+e.message});if(OFFICE)OFFICE.set(prov,'error',e.message)}
     finally{clearInterval(timer);pending=null;busy=false;$('#chatSend').disabled=false;if(!p)S.chat=S.chat.slice(-60);persistChat(p);renderChat()}
   }
+  // ---------- Mode rapat ----------
+  // Satu pertanyaan dikirim ke 2–4 AI sekaligus, lalu satu AI (penggabung) menyatukan bagian terbaiknya.
+  const MEET_MAX=4;
+  const MEET_SYS='\n\nKamu memimpin RAPAT beberapa AI. Pemilik mengajukan satu pertanyaan dan beberapa AI sudah menjawab. Tugasmu: gabungkan bagian terbaik dari jawaban mereka menjadi SATU jawaban akhir untuk pemilik. Perbaiki kesalahan yang kamu temukan, buang yang berulang, dan tambahkan yang terlewat bila kamu yakin. Jika mereka berbeda pendapat pada hal penting, sebut singkat perbedaannya lalu pilih yang paling tepat beserta alasannya. Jangan menulis "Jawaban 1/2" atau menyebut rapat; tulis langsung sebagai jawaban akhir. Jika ada kode, berikan satu versi kode lengkap terbaik dalam satu blok ``` (bukan potongan).';
+  const sName=id=>String(pName(id)).split(' (')[0];
+  function availAI(){return PROVIDERS.filter(p=>keyStatus[p.id]).concat(customProv)}
+  function meetSettings(){S.meet=S.meet||{on:false,members:[],lead:0};if(!Array.isArray(S.meet.members))S.meet.members=[];return S.meet}
+  async function ensureModels(id){
+    if(modelsCache[id])return modelsCache[id];
+    try{modelsCache[id]=(await callAI({action:'models',provider:id})).models||[]}catch(e){modelsCache[id]=[];toast(pName(id)+': '+e.message)}
+    return modelsCache[id];
+  }
+  function defaultModel(id,skip){
+    const a=aiSettings(), list=modelsCache[id]||[];
+    if(a.provider===id&&a.model&&a.model!==skip)return a.model;
+    return list.find(m=>m!==skip)||list[0]||'';
+  }
+  async function meetDefaults(){
+    const m=meetSettings(), av=availAI();
+    m.members=m.members.filter(x=>av.some(p=>p.id===x.provider));
+    if(m.members.length>=2||!av.length)return;
+    // AI yang sedang dipakai dulu, lalu penyedia lain; kalau cuma satu penyedia, pakai dua modelnya
+    const order=[...new Set([aiSettings().provider,...av.map(p=>p.id)].filter(id=>av.some(p=>p.id===id)))];
+    for(const id of order){if(m.members.length>=3)break;if(m.members.some(x=>x.provider===id))continue;await ensureModels(id);m.members.push({provider:id,model:defaultModel(id)})}
+    if(m.members.length===1){const id=m.members[0].provider;const other=defaultModel(id,m.members[0].model);if(other&&other!==m.members[0].model)m.members.push({provider:id,model:other})}
+    const claude=m.members.findIndex(x=>x.provider==='anthropic');
+    m.lead=claude>-1?claude:0;
+  }
+  function meetCost(n){
+    if(n<2)return 'Pilih minimal 2 AI untuk rapat.';
+    return `Biaya: ${n} AI menjawab + 1 penggabungan = ${n+1} panggilan AI, kira-kira ${n+1} kali chat biasa (penggabung membaca semua jawaban, jadi bagiannya paling panjang). Setiap panggilan memakai API key penyedianya masing-masing.`;
+  }
+  function renderMeet(){
+    const m=meetSettings(), bar=$('#meetBar'), on=!!m.on;
+    $('#meetToggle').classList.toggle('on',on);$('#meetToggle').setAttribute('aria-pressed',String(on));
+    $('#aiBar').classList.toggle('meeting',on);bar.hidden=!on;
+    if(!on){bar.innerHTML='';return}
+    const av=availAI();
+    if(!av.length){bar.innerHTML='<div class="mhint">Belum ada API key. Isi dulu di <b>Pengaturan AI</b>.</div>';return}
+    if(m.lead>=m.members.length)m.lead=0;
+    const provOpts=sel=>av.map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.name)}</option>`).join('');
+    const modelOpts=(id,sel)=>{const list=modelsCache[id];if(!list)return '<option value="">Memuat model…</option>';
+      return (sel&&!list.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+list.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('')||'<option value="">— tidak ada model —</option>'};
+    bar.innerHTML=`<div class="mhint">Mode rapat: pertanyaan Anda dikirim ke semua AI di bawah sekaligus, lalu penggabung menyatukan bagian terbaiknya jadi satu jawaban.</div>`
+      +m.members.map((x,i)=>`<div class="mrow" data-mi="${i}"><select class="input" data-mf="provider">${provOpts(x.provider)}</select><select class="input" data-mf="model">${modelOpts(x.provider,x.model)}</select><label class="lead" title="AI ini yang menggabungkan semua jawaban"><input type="radio" name="meetLead" data-mf="lead"${i===m.lead?' checked':''}> Penggabung</label>${m.members.length>2?`<button type="button" class="btn sm" data-mf="del" title="Keluarkan dari rapat">✕</button>`:''}</div>`).join('')
+      +`<div class="mrow">${m.members.length<MEET_MAX?'<button type="button" class="btn sm" data-mf="add">+ Tambah AI</button>':''}<span class="mcost">${esc(meetCost(m.members.length))}</span></div>`;
+    m.members.forEach(x=>{if(!modelsCache[x.provider])ensureModels(x.provider).then(()=>{if(!x.model)x.model=defaultModel(x.provider);save();renderMeet()})});
+  }
+  $('#meetToggle').onclick=async()=>{
+    if(busy){toast('Tunggu jawaban AI selesai dulu');return}
+    const m=meetSettings();m.on=!m.on;
+    if(m.on)await meetDefaults();
+    save();renderMeet();renderChat();
+  };
+  $('#meetBar').addEventListener('change',e=>{
+    const f=e.target.dataset.mf, row=e.target.closest('[data-mi]');if(!f||!row)return;
+    const m=meetSettings(), x=m.members[+row.dataset.mi];if(!x)return;
+    if(f==='provider'){x.provider=e.target.value;x.model='';ensureModels(x.provider).then(()=>{x.model=defaultModel(x.provider);save();renderMeet()})}
+    if(f==='model')x.model=e.target.value;
+    if(f==='lead')m.lead=+row.dataset.mi;
+    save();renderMeet();
+  });
+  $('#meetBar').addEventListener('click',async e=>{
+    const b=e.target.closest('button[data-mf]');if(!b||busy)return;
+    const m=meetSettings();
+    if(b.dataset.mf==='del'){const i=+b.closest('[data-mi]').dataset.mi;m.members.splice(i,1);if(m.lead===i)m.lead=0;else if(m.lead>i)m.lead--}
+    if(b.dataset.mf==='add'&&m.members.length<MEET_MAX){
+      const av=availAI(), unused=av.find(p=>!m.members.some(x=>x.provider===p.id))||av[0];
+      await ensureModels(unused.id);
+      const used=m.members.filter(x=>x.provider===unused.id).map(x=>x.model);
+      m.members.push({provider:unused.id,model:(modelsCache[unused.id]||[]).find(x=>!used.includes(x))||defaultModel(unused.id)});
+    }
+    save();renderMeet();
+  });
+
+  async function askMeeting(){
+    const a=aiSettings(), m=meetSettings(), p=curProject(), chat=chatOf(p);
+    const members=m.members.filter(x=>x.provider&&x.model);
+    if(members.length<2){chat.push({r:'ai',local:true,h:'Mode rapat butuh minimal 2 AI dengan model terpilih. Atur di bagian <b>Rapat</b> di atas.'});persistChat(p);renderChat();return}
+    const lead=members[Math.min(m.lead,members.length-1)]||members[0];
+    const history=chat.filter(c=>!c.local&&!c.err&&c.t).slice(-30).map(c=>({role:c.r==='me'?'user':'assistant',content:c.t}));
+    const sys=MODES[a.mode]||MODES.umum, base={action:'chat',max_tokens:a.max||8192,project_id:p?p.id:'',use_memory:a.memory!==false};
+    const names=[...new Set(members.map(x=>sName(x.provider)))].join(', ');
+    busy=true;$('#chatSend').disabled=true;
+    const t0=Date.now();let phase=`Rapat: ${names} sedang menjawab…`;
+    pending={pending:true,t:phase};renderChat();
+    const timer=setInterval(()=>{const el=document.getElementById('pendingMsg');if(el)el.textContent=`${phase} ${Math.round((Date.now()-t0)/1000)} dtk`},1000);
+    const typing={};members.forEach(x=>typing[x.provider]=(typing[x.provider]||0)+1);
+    if(OFFICE){OFFICE.meeting({ids:members.map(x=>x.provider),lead:lead.provider,phase:'answer'});Object.keys(typing).forEach(id=>OFFICE.set(id,'typing'))}
+    let calls=0,tokens=0;
+    try{
+      const answers=await Promise.all(members.map(async x=>{
+        const t1=Date.now();let res;
+        try{
+          const out=await callAI({...base,provider:x.provider,model:x.model,system:sys,messages:history});calls++;
+          const tok=(out.usage&&((out.usage.input||0)+(out.usage.output||0)))||0;tokens+=tok;
+          res={n:sName(x.provider),m:x.model,t:out.text||'',s:Math.round((Date.now()-t1)/1000),tok,cut:/max_tokens|length|MAX_TOKENS/i.test(out.stop||'')};
+          if(!res.t.trim()){res.e='jawaban kosong';delete res.t}
+        }catch(e){calls++;res={n:sName(x.provider),m:x.model,e:e.message,s:Math.round((Date.now()-t1)/1000)}}
+        if(OFFICE){typing[x.provider]--;if(!typing[x.provider])OFFICE.set(x.provider,res.e?'error':'done',res.e||'')}
+        return res;
+      }));
+      const ok=answers.filter(x=>!x.e);
+      let final,meta;
+      if(!ok.length)throw new Error('Semua AI di rapat gagal menjawab: '+answers.map(x=>`${x.n}: ${x.e}`).join(' · '));
+      if(ok.length===1){
+        final=ok[0].t;meta=`Rapat: hanya ${ok[0].n} yang menjawab, jadi tidak digabung`;
+      }else{
+        phase=`${sName(lead.provider)} menggabungkan ${ok.length} jawaban…`;
+        const el=document.getElementById('pendingMsg');if(el)el.textContent=phase;
+        if(OFFICE){OFFICE.meeting({ids:members.map(x=>x.provider),lead:lead.provider,phase:'combine'});OFFICE.set(lead.provider,'typing')}
+        const q=history[history.length-1]?history[history.length-1].content:'';
+        const brief='Pertanyaan pemilik:\n'+q+'\n\nJawaban dari peserta rapat:\n\n'+ok.map((x,i)=>`### Peserta ${i+1}: ${x.n} (${x.m})${x.cut?' [jawaban terpotong]':''}\n${x.t.slice(0,40000)}`).join('\n\n')+'\n\nTulis sekarang satu jawaban akhir terbaik untuk pemilik.';
+        try{
+          const out=await callAI({...base,provider:lead.provider,model:lead.model,system:sys+MEET_SYS,messages:history.slice(0,-1).concat([{role:'user',content:brief}])});calls++;
+          tokens+=(out.usage&&((out.usage.input||0)+(out.usage.output||0)))||0;
+          final=out.text||'';if(!final.trim())throw new Error('jawaban kosong');
+          meta=`Rapat ${ok.length} AI · digabung oleh ${sName(lead.provider)} (${lead.model})`;
+          if(/max_tokens|length|MAX_TOKENS/i.test(out.stop||''))meta+=' · TERPOTONG: naikkan Maks. token lalu minta "lanjutkan"';
+          if(OFFICE)OFFICE.set(lead.provider,'done');
+        }catch(e){
+          calls++;if(OFFICE)OFFICE.set(lead.provider,'error',e.message);
+          final=ok[0].t;meta=`Penggabungan oleh ${sName(lead.provider)} gagal (${e.message}), jadi ini jawaban ${ok[0].n}`;
+        }
+      }
+      const failed=answers.filter(x=>x.e).length;
+      meta+=` · ${calls} panggilan`+(tokens?` · ${tokens} token total`:'')+` · ${Math.round((Date.now()-t0)/1000)} dtk`+(failed?` · ${failed} AI gagal`:'');
+      if(p){const c=lastCode(final);if(c&&c.code.trim().length>20){p.latest_code=c.code;p.latest_lang=c.lang;meta+=' · kode disimpan ke proyek'}}
+      chat.push({r:'ai',t:final,meta,meet:{lead:sName(lead.provider),answers:answers.map(x=>x.e?{n:x.n,m:x.m,e:x.e}:{n:x.n,m:x.m,t:x.t.slice(0,20000),s:x.s,tok:x.tok})}});
+    }catch(e){chat.push({r:'ai',err:true,t:'Gagal: '+e.message})}
+    finally{clearInterval(timer);pending=null;busy=false;$('#chatSend').disabled=false;if(OFFICE)OFFICE.meeting(null);if(!p)S.chat=S.chat.slice(-60);persistChat(p);renderChat()}
+  }
+
   function send(text){
     if(!text.trim()||busy)return;
     const p=curProject(), chat=chatOf(p);
@@ -1011,6 +1171,7 @@ Konten belum terbit: ${ide}`;
     const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     let scale=2,dpr=1,raf=0,visible=false,lastDraw=0,lastList=0,hover=null,usageLoaded=false,listHtml='';
     let states={}; // id -> {s:'idle'|'typing'|'done'|'error', at, msg}
+    let meet=null; // {ids:[], lead, phase:'answer'|'combine'} saat rapat berlangsung
     const SHIRT={anthropic:'#d97757',openai:'#10a37f',gemini:'#7b8cff',deepseek:'#2f6fd6',xai:'#cfcfcf'};
     const PAL=['#c0504d','#9bbb59','#f79646','#4bacc6','#8064a2','#e0a030'];
     const HAIR=['#2b1d14','#5a3a22','#141414','#a0522d','#d9b36c','#6b6b6b'];
@@ -1120,6 +1281,10 @@ Konten belum terbit: ${ide}`;
       r(cx-20,dy+1,7,2,'#dcdcdc');r(cx-19,dy,7,1,'#f0f0f0');
       r(cx+13,dy-3,4,4,'#e8e8e8');r(cx+17,dy-2,1,2,'#e8e8e8');r(cx+14,dy-3,2,1,'#5a3d28');
       if(!typing&&!calm){const k=((T/450+g.seed)|0)%4;r(cx+14+(k%2),dy-5-k,1,1,'rgba(255,255,255,.45)')}
+      if(meet&&meet.lead===g.id){ // papan catatan penggabung rapat
+        r(cx+12,dy-27,9,11,'#8a6a4a');r(cx+13,dy-26,7,9,'#f4f4f0');r(cx+15,dy-28,3,2,'#9a9aa2');
+        r(cx+14,dy-24,5,1,'#555');r(cx+14,dy-22,4,1,'#555');r(cx+14,dy-20,5,1,meet.phase==='combine'&&((T/300)|0)%2?'#e0a030':'#555');
+      }else if(meet&&meet.ids.includes(g.id)){r(cx+16,dy-24,3,3,'#e0a030')}
       if(hover&&hover.id===g.id){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.strokeRect(cx-26.5,dy-24.5,53,47)}
     }
     function drawBubble(g,t){
@@ -1160,6 +1325,14 @@ Konten belum terbit: ${ide}`;
         ctx.font=`500 ${Math.round(4.2*scale)}px Inter,system-ui,sans-serif`;ctx.fillStyle='#444';
         if(!open.length)ctx.fillText('Semua beres',(B.x+4)*scale,(B.y+15)*scale);
         open.slice(0,3).forEach((x,i)=>{ctx.fillText(fitText('□ '+x.text,(B.w-8)*scale),(B.x+4)*scale,(B.y+15+i*8)*scale)});
+      }
+      if(meet){
+        const ln=(ag.find(g=>g.id===meet.lead)||{name:meet.lead}).name;
+        const n=new Set(meet.ids).size;
+        const label=meet.phase==='combine'?`Rapat · ${ln} menggabungkan jawaban`:`Rapat ${n} AI · semua sedang menjawab`;
+        ctx.font=`700 ${Math.max(Math.round(11*dpr),Math.round(5.5*scale))}px Inter,system-ui,sans-serif`;ctx.textAlign='center';
+        const w=ctx.measureText(label).width+18*dpr, h=Math.max(20*dpr,10*scale), x=(W*scale-w)/2, y=(ROWS[0]-44)*scale;
+        ctx.fillStyle='rgba(224,160,48,.92)';ctx.fillRect(x,y,w,h);ctx.fillStyle='#1b1b1b';ctx.fillText(label,W*scale/2,y+h/2);ctx.textAlign='left';
       }
       if(hover){
         const label=hover.kind==='otak'?`Otak · ${memories.filter(m=>m.pinned).length} ingatan aktif`:hover.kind==='tugas'?'Buka Tugas':hover.kind==='setup'?'Buka Pengaturan AI':`Chat dengan ${hover.name}`;
@@ -1230,7 +1403,8 @@ Konten belum terbit: ${ide}`;
       const ag=agents(), now=Date.now();
       const html=ag.length?ag.map(g=>{
         const s=st(g.id);
-        const txt=s.s==='typing'?`menulis… ${Math.max(0,Math.round((now-s.at)/1000))} dtk`:s.s==='error'?'gagal':s.s==='done'?'selesai':'siap';
+        let txt=s.s==='typing'?`menulis… ${Math.max(0,Math.round((now-s.at)/1000))} dtk`:s.s==='error'?'gagal':s.s==='done'?'selesai':'siap';
+        if(meet&&meet.lead===g.id)txt+=' · penggabung rapat';else if(meet&&meet.ids.includes(g.id))txt+=' · ikut rapat';
         return `<button class="ostat ${s.s}" data-oagent="${esc(g.id)}" title="${esc(s.s==='error'?s.msg||'Gagal':'Chat dengan '+g.name)}"><i></i>${esc(g.name)}<small>${txt}</small></button>`;
       }).join('')+'<span class="meta" style="margin:0 0 0 auto;align-self:center">Ketuk meja untuk chat, rak buku untuk Otak, papan untuk Tugas</span>'
         :'<span class="meta" style="margin:0;align-self:center">Belum ada AI di kantor.</span><button class="btn sm" data-ogo="pengaturan">Isi API key</button>';
@@ -1256,8 +1430,9 @@ Konten belum terbit: ${ide}`;
     return {
       show(on){visible=on;if(on){loadLastErrors();listHtml='';renderList();start()}else{stop();hover=null}},
       set(id,s,msg){if(!id)return;states[id]={s,at:Date.now(),msg:msg||''};if(visible)renderList()},
+      meeting(m){meet=m;if(visible)renderList()},
       refresh(){if(visible){loadLastErrors();listHtml='';renderList()}},
-      reset(){states={};usageLoaded=false;listHtml=''}
+      reset(){states={};meet=null;usageLoaded=false;listHtml=''}
     };
   })();
   if(/^#ruang$/.test(location.hash))OFFICE.show(true);
